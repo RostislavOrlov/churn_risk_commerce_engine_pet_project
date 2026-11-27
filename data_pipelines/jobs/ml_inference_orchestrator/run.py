@@ -80,7 +80,6 @@ def bootstrap_and_execute() -> None:
                 infra.close()
         except Exception as close_err:
             logger.error(f"Ошибка при закрытии пулов инфраструктуры: {str(close_err)}")
-        gc.collect()
 
 
 if __name__ == "__main__":

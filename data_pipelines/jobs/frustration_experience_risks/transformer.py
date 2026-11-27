@@ -120,7 +120,6 @@ class FrustrationExperienceRisksTransformer:
 
         del model_features_matrix, p90_frustration_arr, max_session_depth_arr, route_time_arr, bottleneck_risk_arr, graph_hops_arr
         del cost_flat, time_flat, jitter_flat, bottleneck_flat, hops_flat, isolation_flat, price_flat, tags_flat, bundles_flat
-        gc.collect()
 
         return df
 
@@ -129,7 +128,6 @@ class FrustrationExperienceRisksTransformer:
             logger.info("Выгрузка бинарного контекста модели CatBoost Classifier из оперативной памяти...")
             del self._model
             self._model = None
-            gc.collect()
 
     def __del__(self) -> None:
         """Автоматический триггер очистки при деструктуризации объекта сборщиком мусора."""

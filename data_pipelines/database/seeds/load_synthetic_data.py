@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import os
-import gc
 import json
 import psycopg2
 import pandas as pd
@@ -157,7 +156,6 @@ def ingest_neo4j():
             
         print(f"Neo4j: Напрямую импортировано {i + len(batch)} логистических цепочек...")
     
-    gc.collect()
     print("Итоговый граф цепей поставок Neo4j успешно прогрет и готов к GDS-аналитике.")
 
 def ingest_postgresql():
@@ -389,14 +387,11 @@ def main():
     print("\n[START] Инициализация сквозного синхронного Big Data сидера баз данных...")
 
     ingest_clickhouse()
-    gc.collect()
 
     ingest_elasticsearch()
-    gc.collect()
 
     ingest_neo4j()
     infra.close_neo4j_driver()
-    gc.collect()
 
     ingest_postgresql()
 

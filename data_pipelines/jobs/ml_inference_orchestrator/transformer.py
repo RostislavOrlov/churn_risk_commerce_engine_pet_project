@@ -86,7 +86,7 @@ class CentralCatBoostTransformer:
                 model_matrix = np.ascontiguousarray(features_df.values, dtype=np.float32)
                 probabilities = predict_batch_udf.model.predict_proba(model_matrix)[:, 1]
                 del features_df, model_matrix
-                gc.collect()
+
                 return pd.Series(probabilities, dtype="float32")
 
             scored_df = enriched_df.withColumn(

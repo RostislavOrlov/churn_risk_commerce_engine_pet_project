@@ -284,7 +284,7 @@ def ingest_clickhouse():
     run_clickhouse_query("TRUNCATE TABLE IF EXISTS s2_analytics.search_funnel_logs;")
     run_clickhouse_query("TRUNCATE TABLE IF EXISTS s2_shipping.clickstream_scan_events;")
     
-    print("Пакетная векторизованная заливка Big Data семян...")
+    print("Заливка данных")
     client = infra.get_clickhouse_client()
     load_clickhouse_json_file(client, "default.user_clicks", os.path.join(SEEDS_DIR, "clickhouse", "user_clicks.json"))
     load_clickhouse_json_file(client, "s2_telemetry.web_performance_logs", os.path.join(SEEDS_DIR, "clickhouse", "web_performance_logs.json"))
@@ -297,7 +297,7 @@ def ingest_clickhouse():
 from datetime import datetime
 
 def load_clickhouse_json_file(client, table_name: str, filepath: str):
-    print(f"ClickHouse: Загрузка семян в таблицу {table_name}...")
+    print(f"ClickHouse: Загрузка данных в таблицу {table_name}...")
     with open(filepath, "r", encoding="utf-8") as f:
         batch = []
         for line in f:

@@ -1,36 +1,6 @@
-# Real-Time Commerce & Logistics Control Tower
+**Платформа предиктивной аналитики оттока и управления сбоями логистики в реальном времени.**
 
-![Python](https://shields.io)
-![FastAPI](https://shields.io)
-![Apache Spark](https://shields.io)
-![Apache Airflow](https://shields.io)
-![ClickHouse](https://shields.io)
-![Neo4j](https://shields.io)
-![PostgreSQL](https://shields.io)
-![Redis](https://shields.io)
-![CatBoost](https://shields.io)
-![Keycloak](https://shields.io)
-
-> **Система раннего прогнозирования оттока и проактивного удержания клиентов на стыке UX-аналитики и логистики.**
-
-Проект объединяет **аналитический контур** (ClickHouse → Apache Spark → Neo4j GDS → TimescaleDB → Redis Online Feature Store) и **оперативный контур реального времени** (Debezium CDC → Kafka → FastAPI + CatBoost → Celery → WebSocket Control Tower) в единый воспроизводимый стенд, разворачиваемый одной командой.
-
----
-
-# Real-Time Commerce & Logistics Control Tower
-
-![Python](https://shields.io)
-![FastAPI](https://shields.io)
-![Apache Spark](https://shields.io)
-![Apache Airflow](https://shields.io)
-![ClickHouse](https://shields.io)
-![Neo4j](https://shields.io)
-![PostgreSQL](https://shields.io)
-![Redis](https://shields.io)
-![CatBoost](https://shields.io)
-![Keycloak](https://shields.io)
-
-> **Платформа предиктивной аналитики оттока и управления сбоями логистики в реальном времени для крупного e-commerce маркетплейса.**
+Проект объединяет **аналитический контур** (ClickHouse → Apache Spark → Neo4j GDS → PostgreSQL + TimescaleDB → Redis Online Feature Store) и **оперативный контур реального времени** (Keycloak → Debezium CDC → Kafka → FastAPI + CatBoost → PostgreSQL → Celery → WebSocket Control Tower) в единый воспроизводимый стенд, разворачиваемый одной командой.
 
 ---
 
@@ -59,62 +29,6 @@
 4. **Единый ситуационный центр (Control Tower UI):** диспетчеры логистики и операторы колл-центра видят актуальную картину сбоев и заблокированных хабов по **HTTP** и **WebSocket** в реальном времени. Они могут в один клик перенаправить проблемный заказ в обход перегруженного узла командой в систему управления транспортом (TMS).
 
 ---
-
-## Архитектура системы
-
-Платформа спроектирована по гибридной архитектуре **Lambda / Kappa** со строгим разделением аналитических (OLAP) и транзакционных (OLTP) потоков:
-
-```mermaid
-flowchart TB
-    subgraph Ingestion["1. Сбор событий и CDC-поток"]
-        CH[(ClickHouse OLAP<br/>Clickstream, Telemetry, WMS)]
-        ES[(Elasticsearch 8<br/>Catalog & Nested Promos)]
-        PG_M[(PostgreSQL 15 + TimescaleDB<br/>Master OLTP & Marts)]
-        DBZ[Debezium Connect<br/>PostgreSQL WAL CDC]
-        KFK{{Apache Kafka}}
-    end
-
-    subgraph Offline["2. Офлайн-контур и Feature Engineering"]
-        AF[Apache Airflow 2.7<br/>Master Bootstrap Orchestrator]
-        DBT[dbt-core<br/>Pushdown SQL Models]
-        SPK[Apache Spark 3.4<br/>Feature Blending & DQ Gate]
-        NEO[(Neo4j + GDS<br/>Leiden Bottleneck Detection)]
-    end
-
-    subgraph Online["3. Онлайн-контур реального времени (< 50 ms)"]
-        RDS[(Redis<br/>L2 Cache & Online Feature Store)]
-        PG_R[(PostgreSQL Replica<br/>Hot Standby Read Marts)]
-        API[FastAPI + Gunicorn<br/>CatBoost Champion & Shadow]
-        CEL[Celery Workers<br/>TMS Webhook & Redis DLQ]
-        UI[Control Tower UI<br/>HTTP REST + WebSocket Stream]
-    end
-
-    subgraph Governance["4. Безопасность и Наблюдаемость"]
-        KC[Keycloak 24<br/>OIDC / OAuth2 M2M / RBAC]
-        MON[Prometheus + Pushgateway + Grafana]
-    end
-
-    AF --> DBT --> SPK
-    CH --> SPK
-    ES --> SPK
-    NEO <--> SPK
-    SPK --> PG_M
-
-    PG_M -->|Streaming Replication| PG_R
-    PG_M -->|WAL pgoutput| DBZ --> KFK -->|Neo4j Sink| NEO
-    PG_M -->|Pipeline Sync| RDS
-
-    RDS --> API
-    NEO --> API
-    PG_R --> API
-    API -->|Idempotent Write| PG_M
-    API -->|Async Task| CEL
-    API <-->|REST & Live Push| UI
-
-    KC -.->|JWKS / JWT| API
-    API -.->|/metrics| MON
-    AF -.->|Pushgateway| MON
-```
 
 ## Детальная документация контуров
 
@@ -189,12 +103,8 @@ make up
 ```
 *(Либо напрямую через `docker compose -f data_pipelines/deploy/docker-compose.yml -f apps/backend-online-contour/docker-compose.online.yml up -d --build`).*
 
-После поднятия баз данных оркестратор `db-init-orchestrator` автоматически накатит DDL-миграции и загрузит синтетические датасеты, а `airflow-dag-bootstrap` снимет с паузы и выполнит сквозной граф **`master_bootstrap_pipeline`**, прогрев витрины TimescaleDB и онлайн-кэш Redis.
+После поднятия баз данных оркестратор `db-init-orchestrator` автоматически накатит DDL-миграции и загрузит синтетические датасеты в СУБД, а `airflow-dag-bootstrap` снимет с паузы и выполнит сквозной граф **`master_bootstrap_pipeline`**, обновление витрин TimescaleDB и прогрев онлайн-кэша Redis.
 
-Отслеживать прогресс прогрева данных:
-```bash
-make logs-bootstrap
-```
 
 ### 2. Доступные веб-интерфейсы
 
@@ -216,29 +126,6 @@ make clean    # Полностью остановить и удалить том
 
 ---
 
-## Тестирование и нагрузочные бенчмарки
-
-Для локального запуска тестов и генератора нагрузки предварительно установите зависимости онлайн-сервиса:
-```bash
-python3 -m venv apps/backend-online-contour/.venv
-source apps/backend-online-contour/.venv/bin/activate
-pip install -e "apps/backend-online-contour[dev]"
-```
-
-### Модульные и интеграционные тесты
-Проверка 34-признакового вектора CatBoost, расчёта Z-Score хабов, переходов состояний предохранителей, лимитов юнит-экономики и всех REST-эндпоинтов с имитацией отказа Redis:
-```bash
-make test
-```
-
-### Нагрузочное тестирование (Locust)
-Профиль нагрузки эмулирует одновременную работу Ситуационного центра, CRM колл-центра и сервиса маршрутизации с автоматической OIDC-авторизацией:
-```bash
-make load-test
-```
-Веб-интерфейс Locust доступен по адресу `http://127.0.0.1:8095`. На локальном стенде при **100 виртуальных пользователях** (скорость наращивания: `25 пользователей/с`) система стабильно удерживает поток **~300 RPS** с **0.00% ошибок (`0 Fails`)**.
-
----
 
 ## Структура репозитория
 
@@ -251,7 +138,7 @@ churn_risk_commerce_engine_pet_project/
 │       ├── config/                  # Настройки Gunicorn и JSON-логирования
 │       ├── keycloak/                # Экспорт Realm (роли RBAC, клиенты и пользователи)
 │       ├── load_tests/              # Сценарии нагрузочного тестирования Locust
-│       ├── monitoring/              # Конфигурация Prometheus и авто-провижининг дашбордов Grafana
+│       ├── monitoring/              # Конфигурация Prometheus и Grafana
 │       ├── src/
 │       │   ├── api/v1/              # Тонкие роутеры REST API и WebSocket Control Tower
 │       │   ├── core/                # Кэш L1/L2, предохранители, идемпотентность, OIDC, метрики
@@ -261,7 +148,6 @@ churn_risk_commerce_engine_pet_project/
 │       │   ├── static/              # Веб-консоль Ситуационного центра (control_tower.html)
 │       │   └── tasks/               # Воркеры Celery и очередь невыполненных задач (DLQ)
 │       ├── tests/                   # Модульные и интеграционные тесты (pytest)
-│       ├── deployment.yaml          # Манифест Kubernetes (ConfigMap, Secret, Deployment, HPA)
 │       ├── docker-compose.online.yml
 │       └── README.md
 ├── data_pipelines/                  # Офлайн-контур обработки данных (Big Data и DWH)
@@ -269,12 +155,12 @@ churn_risk_commerce_engine_pet_project/
 │   ├── database/
 │   │   ├── migrations/              # DDL-миграции ClickHouse, PostgreSQL/TimescaleDB, Neo4j, ES
 │   │   ├── seeds/                   # Генератор и оркестратор нативного импорта в 5 БД
-│   │   └── sql_marts/               # SQL-скрипты консолидации буферов и построения витрин
+│   │   └── sql_marts/               # SQL-скрипты объединения признаков и построения витрин
 │   ├── dbt/                         # Модели предварительной фильтрации потока событий
 │   ├── deploy/                      # Docker Compose инфраструктуры, конфиги Postgres и Prometheus
 │   ├── jobs/                        # Задачи Apache Spark (Feature Engineering, Neo4j GDS, DQ, Redis)
 │   ├── shared/                      # Единая конфигурация GlobalSettings и пулы подключений
 │   └── README.md
-├── Makefile                         # Единый пульт управления стендом
+├── Makefile                         
 └── README.md
 ```

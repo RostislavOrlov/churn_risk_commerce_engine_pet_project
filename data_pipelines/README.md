@@ -63,7 +63,7 @@ master_bootstrap_pipeline
 data_pipelines/
 ├── airflow/dags/
 │   ├── business_domain/     # Основные конвейеры обработки данных
-│   └── infrastructure/      # Вспомогательные даги: сбор данных с источников, обновление графа Neo4j и аналитических витрин, ML-прогнозирование, и Master DAG
+│   └── infrastructure/      # Технические даги: сбор данных с источников, обновление графа Neo4j и аналитических витрин, ML-прогнозирование, и Master DAG
 ├── database/
 │   ├── migrations/          # DDL-схемы для ClickHouse, PostgreSQL/TimescaleDB, Neo4j и Elasticsearch
 │   ├── seeds/               # Генератор синтетики и быстрый bulk-импорт во все СУБД

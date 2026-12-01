@@ -150,7 +150,7 @@ churn_risk_commerce_engine_pet_project/
 │       ├── tests/                   # Модульные и интеграционные тесты (pytest)
 │       ├── docker-compose.online.yml
 │       └── README.md
-├── data_pipelines/                  # Офлайн-контур обработки данных (Big Data и DWH)
+├── data_pipelines/                  # Офлайн-контур обработки данных
 │   ├── airflow/dags/                # Цепочки задач сбора данных, графового анализа и прогрева
 │   ├── database/
 │   │   ├── migrations/              # DDL-миграции ClickHouse, PostgreSQL/TimescaleDB, Neo4j, ES

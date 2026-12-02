@@ -144,7 +144,7 @@ churn_risk_commerce_engine_pet_project/
 │       │   ├── core/                # Кэш L1/L2, предохранители, идемпотентность, OIDC, метрики
 │       │   ├── models/              # SQLAlchemy ORM и Pydantic модели сущностей
 │       │   ├── repositories/        # Адаптеры Postgres Master/Replica, Redis и Neo4j
-│       │   ├── services/            # Action Engine, CatBoost Serving, Logistics Ops, Topology Health
+│       │   ├── services/            # Сервисы бизнес-логики 
 │       │   ├── static/              # Веб-консоль Ситуационного центра (control_tower.html)
 │       │   └── tasks/               # Воркеры Celery и очередь невыполненных задач (DLQ)
 │       ├── tests/                   # Модульные и интеграционные тесты (pytest)
@@ -157,8 +157,8 @@ churn_risk_commerce_engine_pet_project/
 │   │   ├── seeds/                   # Генератор и оркестратор нативного импорта в 5 БД
 │   │   └── sql_marts/               # SQL-скрипты объединения признаков и построения витрин
 │   ├── dbt/                         # Модели предварительной фильтрации потока событий
-│   ├── deploy/                      # Docker Compose инфраструктуры, конфиги Postgres и Prometheus
-│   ├── jobs/                        # Задачи Apache Spark (Feature Engineering, Neo4j GDS, DQ, Redis)
+│   ├── deploy/                      # Docker-файлы, Docker Compose, конфиги Postgres и Prometheus
+│   ├── jobs/                        # Задачи для дагов Airflow
 │   ├── shared/                      # Единая конфигурация GlobalSettings и пулы подключений
 │   └── README.md
 ├── Makefile                         
